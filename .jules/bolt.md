@@ -1,0 +1,3 @@
+## 2024-04-07 - Frontend State Thrashing via High-Frequency IPC Events
+**Learning:** Emitting high-frequency individual events (e.g., `transfer-tick` for every single line of stdout) from the Rust backend and directly attaching React state updates (`setX`) to each payload in the `listen` callback causes severe render thrashing. React cannot effectively batch these asynchronous IPC callbacks on its own, leading to significant UI lag during fast data transfers.
+**Action:** Always decouple high-frequency incoming IPC data from React renders. Implement a `useRef` buffer to immediately collect incoming payloads in the listener, and process/aggregate the buffer inside a controlled `setInterval` loop to batch state updates effectively.

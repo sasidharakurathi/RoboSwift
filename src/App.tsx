@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { open } from '@tauri-apps/plugin-dialog';
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
@@ -72,42 +72,18 @@ export default function App() {
     const [logs, setLogs] = useState<LogEntry[]>([]);
     const [numFilesProcessed, setNumFilesProcessed] = useState(0);
 
+    // ⚡ Bolt Optimization: Batching high-frequency IPC events
+    // Prevent render thrashing by collecting incoming ticks and processing them periodically.
+    const tickBufferRef = useRef<TransferTick[]>([]);
+
     useEffect(() => {
         let unlistenTick: (() => void) | undefined;
         let unlistenComplete: (() => void) | undefined;
 
         const setupListeners = async () => {
             unlistenTick = await listen<TransferTick>('transfer-tick', (event) => {
-                const { current_file, progress: tickProgress, speed: tickSpeed, log_line } = event.payload;
-
-                if (current_file) {
-                    setCurrentFile(current_file);
-                }
-
-                if (tickProgress) {
-                    setProgressStr(tickProgress);
-                }
-
-                if (tickSpeed) {
-                    setSpeed(tickSpeed);
-                }
-
-                if (log_line.trim().length > 0) {
-                    setNumFilesProcessed(prev => prev + 1);
-
-                    const time = new Date().toLocaleTimeString('en-US', { hour12: false });
-                    // Basic heuristic: if there's progress, it's active. If it's a new file without progress, it was skipped or copied.
-                    const status = tickProgress ? "[ACTIVE]" : "[COPIED]";
-
-                    // Use the file if parsed, or fallback to line log
-                    const filename = current_file || log_line.trim();
-
-                    setLogs((prev) => {
-                        const newLog = { id: logCounter++, time, status, filename };
-                        // Only keep last 100 items for scroll history
-                        return [newLog, ...prev.slice(0, 99)];
-                    });
-                }
+                // Buffer incoming events rather than triggering immediate re-renders
+                tickBufferRef.current.push(event.payload);
             });
 
             unlistenComplete = await listen('transfer-complete', () => {
@@ -120,9 +96,60 @@ export default function App() {
 
         setupListeners();
 
+        // Process buffered ticks every 100ms
+        const intervalId = setInterval(() => {
+            if (tickBufferRef.current.length === 0) return;
+
+            const buffer = [...tickBufferRef.current];
+            tickBufferRef.current = [];
+
+            let latestFile: string | null = null;
+            let latestProgress: string | null = null;
+            let latestSpeed: string | null = null;
+            const newLogs: LogEntry[] = [];
+            let filesProcessedIncrease = 0;
+
+            const time = new Date().toLocaleTimeString('en-US', { hour12: false });
+
+            // Iterate sequentially to accurately extract intermediate states and count lines
+            for (const tick of buffer) {
+                if (tick.current_file) latestFile = tick.current_file;
+                if (tick.progress) latestProgress = tick.progress;
+                if (tick.speed) latestSpeed = tick.speed;
+
+                if (tick.log_line.trim().length > 0) {
+                    filesProcessedIncrease++;
+                    const status = tick.progress ? "[ACTIVE]" : "[COPIED]";
+                    const filename = tick.current_file || tick.log_line.trim();
+
+                    newLogs.unshift({
+                        id: logCounter++,
+                        time,
+                        status,
+                        filename
+                    });
+                }
+            }
+
+            // Batch React state updates
+            if (latestFile) setCurrentFile(latestFile);
+            if (latestProgress) setProgressStr(latestProgress);
+            if (latestSpeed) setSpeed(latestSpeed);
+            if (filesProcessedIncrease > 0) {
+                setNumFilesProcessed(prev => prev + filesProcessedIncrease);
+                setLogs(prev => {
+                    // Prepend new logs to existing ones, keep max 100
+                    const combined = [...newLogs, ...prev];
+                    return combined.slice(0, 100);
+                });
+            }
+
+        }, 100);
+
         return () => {
             if (unlistenTick) unlistenTick();
             if (unlistenComplete) unlistenComplete();
+            clearInterval(intervalId);
         };
     }, []);
 
