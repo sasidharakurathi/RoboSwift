@@ -1,0 +1,3 @@
+## 2024-04-08 - Accessible Forms and Toggle Buttons
+**Learning:** For visual toggle buttons that don't rely on native checkboxes, the `aria-pressed` attribute is crucial to convey state changes to screen readers. Furthermore, implicit label wrapping is often not enough for complex custom inputs; explicit mapping with `htmlFor` and `id` ensures robust form accessibility. Lastly, decorative icons inside buttons should explicitly use `aria-hidden="true"` to prevent redundant screen reader announcements.
+**Action:** Always map labels to inputs explicitly via `htmlFor` and `id`, apply `aria-pressed` to custom toggle buttons, and hide decorative icon font spans with `aria-hidden="true"`.

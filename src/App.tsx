@@ -215,9 +215,10 @@ export default function App() {
                         </div>
                         <div className="space-y-4">
                             <div className="group">
-                                <label className="block text-[10px] font-mono text-on-surface-variant mb-1 ml-1 uppercase tracking-widest">Source Directory</label>
+                                <label htmlFor="source-input" className="block text-[10px] font-mono text-on-surface-variant mb-1 ml-1 uppercase tracking-widest">Source Directory</label>
                                 <div className={`flex items-center gap-px bg-surface-container-low transition-colors border-b-2 border-transparent ${isRunning ? 'opacity-50' : 'focus-within:bg-surface-container-high focus-within:border-primary'}`}>
                                     <input
+                                        id="source-input"
                                         className="w-full bg-transparent border-none focus:ring-0 text-sm font-mono text-on-surface py-4 px-4 outline-none"
                                         placeholder="Select source folder..."
                                         type="text"
@@ -227,20 +228,22 @@ export default function App() {
                                     />
                                     <Tooltip content="Click to select the primary directory containing the files you wish to migrate.">
                                         <button
+                                            aria-label="Browse source directory"
                                             onClick={handleBrowseSource}
                                             disabled={isRunning}
                                             className="px-6 py-4 bg-secondary-container/20 hover:bg-secondary-container/40 text-secondary transition-colors font-bold text-xs tracking-widest flex items-center gap-2 whitespace-nowrap disabled:cursor-not-allowed h-full"
                                         >
-                                            <span className="material-symbols-outlined text-sm">folder_open</span>
+                                            <span className="material-symbols-outlined text-sm" aria-hidden="true">folder_open</span>
                                             BROWSE
                                         </button>
                                     </Tooltip>
                                 </div>
                             </div>
                             <div className="group">
-                                <label className="block text-[10px] font-mono text-on-surface-variant mb-1 ml-1 uppercase tracking-widest">Destination Node</label>
+                                <label htmlFor="dest-input" className="block text-[10px] font-mono text-on-surface-variant mb-1 ml-1 uppercase tracking-widest">Destination Node</label>
                                 <div className={`flex items-center gap-px bg-surface-container-low transition-colors border-b-2 border-transparent ${isRunning ? 'opacity-50' : 'focus-within:bg-surface-container-high focus-within:border-primary'}`}>
                                     <input
+                                        id="dest-input"
                                         className="w-full bg-transparent border-none focus:ring-0 text-sm font-mono text-on-surface py-4 px-4 outline-none"
                                         placeholder="Select destination folder..."
                                         type="text"
@@ -250,11 +253,12 @@ export default function App() {
                                     />
                                     <Tooltip content="Click to select the target node or directory where the files will be replicated.">
                                         <button
+                                            aria-label="Browse destination node"
                                             onClick={handleBrowseDest}
                                             disabled={isRunning}
                                             className="px-6 py-4 bg-secondary-container/20 hover:bg-secondary-container/40 text-secondary transition-colors font-bold text-xs tracking-widest flex items-center gap-2 whitespace-nowrap disabled:cursor-not-allowed h-full"
                                         >
-                                            <span className="material-symbols-outlined text-sm">lan</span>
+                                            <span className="material-symbols-outlined text-sm" aria-hidden="true">lan</span>
                                             BROWSE
                                         </button>
                                     </Tooltip>
@@ -273,8 +277,8 @@ export default function App() {
                             <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-8 gap-3">
                                 {Object.keys(FLAG_CONFIG).map((flag) => (
                                     <Tooltip key={flag} content={getFlagTooltip(flag)} className="w-full h-full">
-                                        <button onClick={() => toggleFlag(flag)} disabled={isRunning} className={getFlagClass(flag)}>
-                                            <span className="material-symbols-outlined text-sm">
+                                        <button aria-pressed={activeFlags.includes(flag)} onClick={() => toggleFlag(flag)} disabled={isRunning} className={getFlagClass(flag)}>
+                                            <span className="material-symbols-outlined text-sm" aria-hidden="true">
                                                 {FLAG_CONFIG[flag].icon}
                                             </span>
                                             {flag}
