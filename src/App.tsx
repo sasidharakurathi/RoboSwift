@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { open } from '@tauri-apps/plugin-dialog';
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
@@ -72,42 +72,15 @@ export default function App() {
     const [logs, setLogs] = useState<LogEntry[]>([]);
     const [numFilesProcessed, setNumFilesProcessed] = useState(0);
 
+    const tickBuffer = useRef<TransferTick[]>([]);
+
     useEffect(() => {
         let unlistenTick: (() => void) | undefined;
         let unlistenComplete: (() => void) | undefined;
 
         const setupListeners = async () => {
             unlistenTick = await listen<TransferTick>('transfer-tick', (event) => {
-                const { current_file, progress: tickProgress, speed: tickSpeed, log_line } = event.payload;
-
-                if (current_file) {
-                    setCurrentFile(current_file);
-                }
-
-                if (tickProgress) {
-                    setProgressStr(tickProgress);
-                }
-
-                if (tickSpeed) {
-                    setSpeed(tickSpeed);
-                }
-
-                if (log_line.trim().length > 0) {
-                    setNumFilesProcessed(prev => prev + 1);
-
-                    const time = new Date().toLocaleTimeString('en-US', { hour12: false });
-                    // Basic heuristic: if there's progress, it's active. If it's a new file without progress, it was skipped or copied.
-                    const status = tickProgress ? "[ACTIVE]" : "[COPIED]";
-
-                    // Use the file if parsed, or fallback to line log
-                    const filename = current_file || log_line.trim();
-
-                    setLogs((prev) => {
-                        const newLog = { id: logCounter++, time, status, filename };
-                        // Only keep last 100 items for scroll history
-                        return [newLog, ...prev.slice(0, 99)];
-                    });
-                }
+                tickBuffer.current.push(event.payload);
             });
 
             unlistenComplete = await listen('transfer-complete', () => {
@@ -120,7 +93,50 @@ export default function App() {
 
         setupListeners();
 
+        const flushInterval = setInterval(() => {
+            if (tickBuffer.current.length === 0) return;
+
+            const events = tickBuffer.current;
+            tickBuffer.current = [];
+
+            let latestFile: string | null = null;
+            let latestProgress: string | null = null;
+            let latestSpeed: string | null = null;
+            const newLogs: LogEntry[] = [];
+            let newProcessedCount = 0;
+
+            for (const event of events) {
+                if (event.current_file) latestFile = event.current_file;
+                if (event.progress) latestProgress = event.progress;
+                if (event.speed) latestSpeed = event.speed;
+
+                if (event.log_line.trim().length > 0) {
+                    newProcessedCount++;
+                    const time = new Date().toLocaleTimeString('en-US', { hour12: false });
+                    const status = event.progress ? "[ACTIVE]" : "[COPIED]";
+                    const filename = event.current_file || event.log_line.trim();
+                    newLogs.unshift({ id: logCounter++, time, status, filename });
+                }
+            }
+
+            if (latestFile) setCurrentFile(latestFile);
+            if (latestProgress) setProgressStr(latestProgress);
+            if (latestSpeed) setSpeed(latestSpeed);
+
+            if (newProcessedCount > 0) {
+                setNumFilesProcessed(prev => prev + newProcessedCount);
+            }
+
+            if (newLogs.length > 0) {
+                setLogs(prev => {
+                    const combined = [...newLogs, ...prev.slice(0, 99)];
+                    return combined.slice(0, 100);
+                });
+            }
+        }, 100);
+
         return () => {
+            clearInterval(flushInterval);
             if (unlistenTick) unlistenTick();
             if (unlistenComplete) unlistenComplete();
         };
