@@ -1,0 +1,4 @@
+## 2024-05-18 - Missing Content Security Policy in Tauri Config
+**Vulnerability:** The `tauri.conf.json` file had the `"csp"` field explicitly set to `null`, meaning no Content Security Policy was enforced for the application frontend.
+**Learning:** This exposes the application to Cross-Site Scripting (XSS) vulnerabilities. Even though the application currently doesn't load external scripts, a strict CSP is a crucial layer of defense in depth, especially since the UI renders some dynamic content (e.g., file paths from the backend).
+**Prevention:** Always define a strict CSP for Tauri applications. At minimum, restrict `script-src` and `object-src`. For development with Vite, explicitly allowing `ws://localhost:5173` and `'unsafe-inline'` for scripts/styles might be necessary, but this should be tightened for production if possible.
