@@ -68,9 +68,31 @@ export default function App() {
     // HUD stats
     const [currentFile, setCurrentFile] = useState<string>("Ready...");
     const [progressStr, setProgressStr] = useState<string>("0%");
-    const [speed, setSpeed] = useState<string>("Wait...");
     const [logs, setLogs] = useState<LogEntry[]>([]);
     const [numFilesProcessed, setNumFilesProcessed] = useState(0);
+    const [startTime, setStartTime] = useState<number | null>(null);
+    const [elapsedTimeMs, setElapsedTimeMs] = useState(0);
+
+    const processingRate = elapsedTimeMs > 0 
+        ? (numFilesProcessed / (elapsedTimeMs / 1000)).toFixed(1) 
+        : "0.0";
+
+    useEffect(() => {
+        let interval: ReturnType<typeof setInterval>;
+        if (isRunning && startTime !== null) {
+            interval = setInterval(() => {
+                setElapsedTimeMs(Date.now() - startTime);
+            }, 100);
+        }
+        return () => clearInterval(interval);
+    }, [isRunning, startTime]);
+
+    const formatTime = (ms: number) => {
+        const totalSeconds = Math.floor(ms / 1000);
+        const minutes = Math.floor(totalSeconds / 60);
+        const seconds = totalSeconds % 60;
+        return `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+    };
 
     useEffect(() => {
         let unlistenTick: (() => void) | undefined;
@@ -78,7 +100,7 @@ export default function App() {
 
         const setupListeners = async () => {
             unlistenTick = await listen<TransferTick>('transfer-tick', (event) => {
-                const { current_file, progress: tickProgress, speed: tickSpeed, log_line } = event.payload;
+                const { current_file, progress: tickProgress, log_line } = event.payload;
 
                 if (current_file) {
                     setCurrentFile(current_file);
@@ -86,10 +108,6 @@ export default function App() {
 
                 if (tickProgress) {
                     setProgressStr(tickProgress);
-                }
-
-                if (tickSpeed) {
-                    setSpeed(tickSpeed);
                 }
 
                 if (log_line.trim().length > 0) {
@@ -164,8 +182,9 @@ export default function App() {
             setLogs([]);
             setProgressStr("0%");
             setNumFilesProcessed(0);
-            setSpeed("Init...");
             logCounter = 0;
+            setStartTime(Date.now());
+            setElapsedTimeMs(0);
 
             await invoke('start_transfer', {
                 source: sourcePath,
@@ -209,7 +228,7 @@ export default function App() {
                     <section className="space-y-6">
                         <div className="flex items-baseline justify-between">
                             <h1 className="font-headline text-3xl font-black tracking-tight text-on-surface uppercase">Initialize Transfer</h1>
-                            <span className="font-mono text-xs text-primary/60">V.2.4.0_DEPLOYED</span>
+                            <span className="font-mono text-xs text-primary/60">V.0.2.0_DEPLOYED</span>
                         </div>
                         <div className="space-y-4">
                             <div className="group">
@@ -298,11 +317,11 @@ export default function App() {
                         <div className="absolute top-0 right-0 opacity-10 pointer-events-none p-4">
                             <span className="material-symbols-outlined text-[120px]">monitoring</span>
                         </div>
-                        <div className="grid grid-cols-3 gap-12 relative z-10">
+                        <div className="grid grid-cols-2 lg:grid-cols-4 gap-8 relative z-10">
                             <div className="space-y-1">
-                                <div className="text-[10px] font-mono text-on-surface-variant uppercase tracking-widest">Network Throughput</div>
+                                <div className="text-[10px] font-mono text-on-surface-variant uppercase tracking-widest">Processing Rate</div>
                                 <div className="text-2xl lg:text-4xl font-headline font-black text-on-surface">
-                                    {speed.split(' ')[0] || speed} <span className="text-sm font-normal text-primary">{speed.split(' ').slice(1).join(' ')}</span>
+                                    {processingRate} <span className="text-sm font-normal text-primary">FILES/S</span>
                                 </div>
                             </div>
                             <div className="space-y-1">
@@ -310,6 +329,12 @@ export default function App() {
                                 <div className={`text-2xl lg:text-4xl font-headline font-black ${isCompleted ? 'text-green-400' : 'text-on-surface'}`}>
                                     {isRunning ? 'RUNNING' : isCompleted ? 'DONE' : 'IDLE'}
                                     <span className="text-sm font-normal text-primary"> APP</span>
+                                </div>
+                            </div>
+                            <div className="space-y-1">
+                                <div className="text-[10px] font-mono text-on-surface-variant uppercase tracking-widest">Elapsed Time</div>
+                                <div className="text-2xl lg:text-4xl font-headline font-black text-on-surface">
+                                    {formatTime(elapsedTimeMs)} <span className="text-sm font-normal text-primary">MIN</span>
                                 </div>
                             </div>
                             <div className="space-y-1">
