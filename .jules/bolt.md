@@ -1,0 +1,3 @@
+## 2024-05-18 - Throttling Tauri IPC Events in React
+**Learning:** High-frequency Tauri IPC events (like `transfer-tick`) can cause severe render thrashing in the React frontend if state is updated on every event. The backend `robocopy` command can emit hundreds of lines per second, which React cannot keep up with.
+**Action:** Implemented a frontend batching mechanism using a `useRef` buffer to capture events synchronously, and a 100ms `setInterval` to flush the buffer and update React state in batches. This dramatically improved frontend performance and responsiveness without needing backend architectural changes. Ensure the `transfer-complete` event handler also flushes the buffer to avoid missing final events.

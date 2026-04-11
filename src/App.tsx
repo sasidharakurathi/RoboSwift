@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { open } from '@tauri-apps/plugin-dialog';
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
@@ -56,6 +56,8 @@ const FLAG_CONFIG: Record<string, { icon: string; tooltip: string }> = {
     }
 };
 
+const FLAG_CONFIG_KEYS = Object.keys(FLAG_CONFIG);
+
 export default function App() {
     const [sourcePath, setSourcePath] = useState("C:\\Users\\Admin\\Production\\Assets_2024");
     const [destPath, setDestPath] = useState("Z:\\Backups\\Daily_Archive\\Vault_01");
@@ -72,45 +74,88 @@ export default function App() {
     const [logs, setLogs] = useState<LogEntry[]>([]);
     const [numFilesProcessed, setNumFilesProcessed] = useState(0);
 
+    // Buffer for high-frequency events to prevent rapid re-renders
+    const tickBufferRef = useRef<TransferTick[]>([]);
+
     useEffect(() => {
         let unlistenTick: (() => void) | undefined;
         let unlistenComplete: (() => void) | undefined;
 
-        const setupListeners = async () => {
-            unlistenTick = await listen<TransferTick>('transfer-tick', (event) => {
-                const { current_file, progress: tickProgress, speed: tickSpeed, log_line } = event.payload;
+        // Interval to process buffered ticks
+        const intervalId = setInterval(() => {
+            if (tickBufferRef.current.length === 0) return;
 
-                if (current_file) {
-                    setCurrentFile(current_file);
-                }
+            const buffer = [...tickBufferRef.current];
+            tickBufferRef.current = []; // Clear buffer
 
-                if (tickProgress) {
-                    setProgressStr(tickProgress);
-                }
+            let latestCurrentFile: string | null = null;
+            let latestProgress: string | null = null;
+            let latestSpeed: string | null = null;
+            const newLogs: LogEntry[] = [];
+            let filesProcessedInc = 0;
 
-                if (tickSpeed) {
-                    setSpeed(tickSpeed);
-                }
+            for (const payload of buffer) {
+                if (payload.current_file) latestCurrentFile = payload.current_file;
+                if (payload.progress) latestProgress = payload.progress;
+                if (payload.speed) latestSpeed = payload.speed;
 
-                if (log_line.trim().length > 0) {
-                    setNumFilesProcessed(prev => prev + 1);
+                if (payload.log_line.trim().length > 0) {
+                    filesProcessedInc++;
 
                     const time = new Date().toLocaleTimeString('en-US', { hour12: false });
-                    // Basic heuristic: if there's progress, it's active. If it's a new file without progress, it was skipped or copied.
-                    const status = tickProgress ? "[ACTIVE]" : "[COPIED]";
+                    const status = payload.progress ? "[ACTIVE]" : "[COPIED]";
+                    const filename = payload.current_file || payload.log_line.trim();
 
-                    // Use the file if parsed, or fallback to line log
-                    const filename = current_file || log_line.trim();
-
-                    setLogs((prev) => {
-                        const newLog = { id: logCounter++, time, status, filename };
-                        // Only keep last 100 items for scroll history
-                        return [newLog, ...prev.slice(0, 99)];
-                    });
+                    newLogs.unshift({ id: logCounter++, time, status, filename });
                 }
+            }
+
+            if (latestCurrentFile) setCurrentFile(latestCurrentFile);
+            if (latestProgress) setProgressStr(latestProgress);
+            if (latestSpeed) setSpeed(latestSpeed);
+
+            if (filesProcessedInc > 0) {
+                setNumFilesProcessed(prev => prev + filesProcessedInc);
+                setLogs(prev => {
+                    const combined = [...newLogs, ...prev];
+                    return combined.slice(0, 100);
+                });
+            }
+        }, 100); // 100ms throttle interval
+
+        const setupListeners = async () => {
+            unlistenTick = await listen<TransferTick>('transfer-tick', (event) => {
+                tickBufferRef.current.push(event.payload);
             });
 
             unlistenComplete = await listen('transfer-complete', () => {
+                // Flush any remaining buffered events to ensure we don't miss final logs
+                if (tickBufferRef.current.length > 0) {
+                    const buffer = [...tickBufferRef.current];
+                    tickBufferRef.current = [];
+
+                    const newLogs: LogEntry[] = [];
+                    let filesProcessedInc = 0;
+
+                    for (const payload of buffer) {
+                        if (payload.log_line.trim().length > 0) {
+                            filesProcessedInc++;
+                            const time = new Date().toLocaleTimeString('en-US', { hour12: false });
+                            const status = payload.progress ? "[ACTIVE]" : "[COPIED]";
+                            const filename = payload.current_file || payload.log_line.trim();
+                            newLogs.unshift({ id: logCounter++, time, status, filename });
+                        }
+                    }
+
+                    if (filesProcessedInc > 0) {
+                        setNumFilesProcessed(prev => prev + filesProcessedInc);
+                        setLogs(prev => {
+                            const combined = [...newLogs, ...prev];
+                            return combined.slice(0, 100);
+                        });
+                    }
+                }
+
                 setIsRunning(false);
                 setIsCompleted(true);
                 setCurrentFile("Transfer fully completed.");
@@ -121,6 +166,7 @@ export default function App() {
         setupListeners();
 
         return () => {
+            clearInterval(intervalId);
             if (unlistenTick) unlistenTick();
             if (unlistenComplete) unlistenComplete();
         };
@@ -271,7 +317,7 @@ export default function App() {
                                 Execution Flags
                             </h2>
                             <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-8 gap-3">
-                                {Object.keys(FLAG_CONFIG).map((flag) => (
+                                {FLAG_CONFIG_KEYS.map((flag) => (
                                     <Tooltip key={flag} content={getFlagTooltip(flag)} className="w-full h-full">
                                         <button onClick={() => toggleFlag(flag)} disabled={isRunning} className={getFlagClass(flag)}>
                                             <span className="material-symbols-outlined text-sm">
