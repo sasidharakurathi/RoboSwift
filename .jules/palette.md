@@ -1,0 +1,3 @@
+## 2024-04-10 - Screen Reader Clarity for Custom Toggles and Ligature Icons
+**Learning:** Using `aria-hidden='true'` on decorative `material-symbols-outlined` spans and `aria-pressed` on custom React toggle buttons significantly improves screen reader clarity. Without these, screen readers will unhelpfully announce the raw text ligatures (like 'folder_open' or 'monitoring') instead of ignoring them, and fail to convey the active/inactive state of custom toggle buttons.
+**Action:** Always verify that custom UI elements (like our execution flag toggles) broadcast their state via ARIA attributes, and ensure that text-based ligature icons used for purely visual purposes are explicitly hidden from assistive tech.
