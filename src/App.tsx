@@ -118,7 +118,7 @@ export default function App() {
                     const status = tickProgress ? "[ACTIVE]" : "[COPIED]";
 
                     // Use the file if parsed, or fallback to line log
-                    let filename = current_file || log_line.trim();
+                    const filename = current_file || log_line.trim();
 
                     setLogs((prev) => {
                         const newLog = { id: logCounter++, time, status, filename };
@@ -219,6 +219,8 @@ export default function App() {
     const getFlagTooltip = (flag: string) => FLAG_CONFIG[flag]?.tooltip || "";
 
     const generatedCommand = `robocopy "${sourcePath}" "${destPath}" ${activeFlags.length > 0 ? activeFlags.join(' ') + ' ' : ''}/V /TS /FP /LOG:robolog.txt`;
+
+    const speedParts = speed.split(' ');
 
     return (
         <>
