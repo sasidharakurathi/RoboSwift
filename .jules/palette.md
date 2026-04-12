@@ -1,0 +1,3 @@
+## 2025-04-12 - Form Label and Toggle Button Accessibility
+**Learning:** Found a specific accessibility pattern where form inputs (`Source Directory` and `Destination Node`) lacked programmatic association with their labels, causing screen readers to miss context. Additionally, the icon-based flag toggle buttons didn't convey their active state visually or via ARIA attributes, making it difficult for keyboard and screen reader users to identify selected flags.
+**Action:** Always link `<label>` and `<input>` using `htmlFor` and `id`. Use `aria-pressed` for toggle buttons to announce their state dynamically, and add `aria-hidden="true"` to strictly decorative icon elements inside buttons to reduce screen reader noise.
