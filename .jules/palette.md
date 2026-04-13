@@ -1,0 +1,3 @@
+## 2024-05-24 - Accessibility bindings and states in Roboswift UI
+**Learning:** Decorative Material icons (`material-symbols-outlined`), execution flag toggle buttons, and form inputs lacked semantic links. Without `aria-hidden="true"`, screen readers read icon ligatures. Without `aria-pressed`, toggle button states are hidden. Without `htmlFor`/`id` mapping, input fields aren't announced correctly with their visual labels.
+**Action:** Always map `<label htmlFor="id">` to `<input id="id">`, use `aria-pressed` for visual toggle buttons, and hide decorative icon elements from screen readers using `aria-hidden="true"`.
