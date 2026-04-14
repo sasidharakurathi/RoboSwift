@@ -1,0 +1,3 @@
+## 2024-04-14 - Missing Structural A11y Attributes in Custom UI
+**Learning:** The app's custom UI components consistently lacked basic structural accessibility attributes. Form labels were not mapped to inputs using `htmlFor` and `id`, visual toggle buttons (like execution flags) did not use `aria-pressed` to indicate their active state to screen readers, and decorative `material-symbols-outlined` icons within interactive elements were missing `aria-hidden="true"`, causing redundant announcements.
+**Action:** When implementing or modifying form inputs and toggle buttons, always ensure proper `htmlFor`/`id` mapping, use `aria-pressed` for toggles, and hide decorative icons with `aria-hidden="true"`.
