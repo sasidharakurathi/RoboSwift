@@ -1,0 +1,4 @@
+## 2024-04-15 - Missing Content Security Policy in Tauri Conf
+**Vulnerability:** The application was running with `"csp": null` in `tauri.conf.json`, disabling Content Security Policy protections entirely. This makes the application highly susceptible to Cross-Site Scripting (XSS) if any input reflects unescaped into the UI.
+**Learning:** In Tauri v2, setting `"csp": null` removes all protections. Due to Vite's dev server (`ws://localhost:5173`), the need for the `ipc:` scheme, and some `'unsafe-inline'` necessities for frameworks like React in development, it's common for developers to temporarily set it to null. However, leaving it null in the configuration exposes the app.
+**Prevention:** Always implement a strict CSP that specifically allows only what the framework needs (e.g., `ipc:`, `ws://localhost:5173`, `unsafe-inline` scripts/styles, and external font CDNs) rather than nullifying the policy entirely.
