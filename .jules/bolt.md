@@ -1,0 +1,3 @@
+## 2024-05-18 - Throttle High-Frequency Tauri IPC Events on the Frontend
+**Learning:** For high-frequency Tauri IPC events (like Robocopy's progress stream, potentially thousands per second), updating React state on every single event causes severe UI freezing/lag. Backend batching (in Rust) can cause deadlocks or buffer trapping if not careful.
+**Action:** Instead of dispatching every event directly to React state, push `event.payload` to a `useRef` array buffer on the frontend. Use a single `setInterval` (e.g., 100ms) to flush the buffer, process the accumulated state, and trigger a single React update cycle.
