@@ -1,0 +1,31 @@
+--- src/App.tsx
++++ src/App.tsx
+@@ -102,6 +102,8 @@
+         let unlistenTick: (() => void) | undefined;
+         let unlistenComplete: (() => void) | undefined;
+         let flushInterval: ReturnType<typeof setInterval>;
++
++        // Flag to track unmounting to prevent async leaks
++        let isMounted = true;
+
+         const setupListeners = async () => {
+             unlistenTick = await listen<TransferTick>('transfer-tick', (event) => {
+@@ -115,7 +117,10 @@
+                 setProgressStr("100%");
+             });
+
++            // Performance Optimization: Throttle React state updates by batching IPC events.
++            // Prevents UI freezes during high-frequency Robocopy progress streams.
+             flushInterval = setInterval(() => {
++                if (!isMounted) return;
+                 if (tickBufferRef.current.length === 0) return;
+
+                 const buffer = tickBufferRef.current;
+@@ -163,6 +168,7 @@
+         setupListeners();
+
+         return () => {
++            isMounted = false;
+             if (unlistenTick) unlistenTick();
+             if (unlistenComplete) unlistenComplete();
+             if (flushInterval) clearInterval(flushInterval);
