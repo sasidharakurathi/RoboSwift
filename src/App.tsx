@@ -56,6 +56,8 @@ const FLAG_CONFIG: Record<string, { icon: string; tooltip: string }> = {
     }
 };
 
+const FLAG_KEYS = Object.keys(FLAG_CONFIG);
+
 export default function App() {
     const [sourcePath, setSourcePath] = useState("C:\\Users\\Admin\\Production\\Assets_2024");
     const [destPath, setDestPath] = useState("Z:\\Backups\\Daily_Archive\\Vault_01");
@@ -220,8 +222,6 @@ export default function App() {
 
     const generatedCommand = `robocopy "${sourcePath}" "${destPath}" ${activeFlags.length > 0 ? activeFlags.join(' ') + ' ' : ''}/V /TS /FP /LOG:robolog.txt`;
 
-    const speedParts = speed.split(' ');
-
     return (
         <>
             <main className="pt-20 pb-24 min-h-screen">
@@ -290,7 +290,7 @@ export default function App() {
                                 Execution Flags
                             </h2>
                             <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-8 gap-3">
-                                {Object.keys(FLAG_CONFIG).map((flag) => (
+                                {FLAG_KEYS.map((flag) => (
                                     <Tooltip key={flag} content={getFlagTooltip(flag)} className="w-full h-full">
                                         <button onClick={() => toggleFlag(flag)} disabled={isRunning} className={getFlagClass(flag)}>
                                             <span className="material-symbols-outlined text-sm">
