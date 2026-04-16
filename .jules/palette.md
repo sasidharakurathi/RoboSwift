@@ -1,0 +1,3 @@
+## 2023-10-27 - Aria States and Decorative Icons
+**Learning:** Custom toggle buttons (like execution flags) require `aria-pressed` to correctly convey their state to screen readers. Decorative font icons (like Google Material Symbols) mixed with text labels cause repetitive or confusing announcements unless explicitly hidden with `aria-hidden="true"`.
+**Action:** Always map semantic state variables (like `activeFlags.includes(flag)`) directly to `aria-pressed` for custom toggle controls, and verify that all decorative `<span class="material-symbols-outlined">` elements within labelled interactive components include `aria-hidden="true"`.
