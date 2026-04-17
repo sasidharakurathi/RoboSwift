@@ -1,0 +1,3 @@
+## 2024-04-16 - Accessibility Updates
+**Learning:** Decorative icons using material symbols can cause redundant and confusing screen reader outputs when included inside interactive elements. Interactive custom controls also require keyboard focus outlines and explicit semantic bindings like `id` and `htmlFor`.
+**Action:** Ensure that decorative `<span className="material-symbols-outlined">` elements consistently have `aria-hidden="true"`, and complex custom inputs always use visible focus states via `focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none` Tailwind utility classes.
