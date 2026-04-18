@@ -1,0 +1,3 @@
+## 2024-04-18 - Accessibility and Focus Management in App
+**Learning:** Found that custom buttons, inputs, and icon toggles lacked clear keyboard navigation focus states, ARIA states for toggles, and label connections (`htmlFor` to `id`).
+**Action:** Applied Tailwind `focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none` standard classes to all interactive elements, added `aria-pressed` for visual toggle states, added `aria-hidden` to decorative icons, and bound form labels and inputs using `htmlFor` & `id`. Next time, ensure all interactive elements natively include these during creation.
