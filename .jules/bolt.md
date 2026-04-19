@@ -1,0 +1,3 @@
+## 2024-04-18 - Batching High-Frequency Tauri IPC Events on the Frontend
+**Learning:** For high-frequency Tauri IPC events (like 'transfer-tick'), updating React state directly on every single event causes significant UI lag and unnecessary re-renders.
+**Action:** When handling a stream of rapid events from the Rust backend, implement a frontend buffer using `useRef` and a `setInterval` throttle (e.g., 100ms) to periodically flush the buffer and perform a single batched state update. Also, ensure the buffer is immediately flushed when a completion event is received to prevent delayed, residual state updates.
