@@ -1,0 +1,4 @@
+## 2025-01-20 - Missing Content Security Policy in Tauri Conf
+**Vulnerability:** The application was running with a `null` Content Security Policy (CSP), making it highly vulnerable to Cross-Site Scripting (XSS) attacks. Since this is a desktop app running elevated local processes, an XSS payload could potentially execute arbitrary local commands.
+**Learning:** The default or missing CSP (`"csp": null`) provides zero protection against loading external malicious scripts or framing. In a Tauri v2 context, XSS attacks are critical since the frontend has access to backend IPC.
+**Prevention:** Always define a strict CSP in `tauri.conf.json`. For Vite development environments, use a policy that allows specific required origins: `"default-src 'self'; connect-src 'self' ipc: ws://localhost:5173; font-src 'self' https://fonts.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; script-src 'self' 'unsafe-inline'; img-src 'self' data:;"`.
