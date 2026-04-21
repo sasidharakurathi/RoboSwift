@@ -1,0 +1,3 @@
+## 2025-04-21 - Batched IPC React State Updates
+**Learning:** For high-frequency Tauri IPC events (e.g., 'transfer-tick'), avoiding batching on the Rust backend is correct to prevent trapped buffers, but directly updating React state on every single event on the frontend causes severe UI lag due to excessive render cycles (often hundreds per second).
+**Action:** When handling high-frequency IPC streams, use a `useRef` array to buffer incoming events in the Tauri `listen` callback, and process the buffer via a `setInterval` (e.g., 100ms) within a `useEffect`. Ensure the buffer is cleared upon processing and upon receiving a `transfer-complete` event to prevent residual state updates.
