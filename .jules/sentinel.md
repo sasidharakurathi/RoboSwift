@@ -1,0 +1,4 @@
+## 2024-05-15 - Missing Content Security Policy (CSP)
+**Vulnerability:** The Tauri application had its Content Security Policy (CSP) set to `null` in `tauri.conf.json`. This disabled CSP entirely, leaving the application vulnerable to Cross-Site Scripting (XSS) attacks if any malicious content were somehow injected into the DOM.
+**Learning:** The CSP was likely disabled during initial development to simplify adding external resources (fonts) and to avoid issues with Vite's development server (HMR via websockets). However, this removed a critical layer of defense.
+**Prevention:** Always enforce a strict CSP, even during development, by explicitly allowing necessary sources (like `ws://localhost:5173` for Vite, `ipc:` for Tauri, and specific domains for external assets) rather than disabling the policy completely.
