@@ -210,17 +210,16 @@ export default function App() {
     const getFlagClass = (flag: string) => {
         const isActive = activeFlags.includes(flag);
         const disabledState = isRunning ? "opacity-50 cursor-not-allowed" : "cursor-pointer";
+        const focusState = "focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none";
 
         return isActive
-            ? `bg-primary-container text-on-primary-container p-3 rounded-sm text-xs font-bold flex flex-col gap-1 border-r-2 border-on-primary-container/20 w-full h-full ${disabledState}`
-            : `bg-surface-container-highest text-on-surface-variant p-3 rounded-sm text-xs font-bold flex flex-col gap-1 w-full h-full ${!isRunning && 'hover:bg-surface-container-high transition-colors'} ${disabledState}`;
+            ? `bg-primary-container text-on-primary-container p-3 rounded-sm text-xs font-bold flex flex-col gap-1 border-r-2 border-on-primary-container/20 w-full h-full ${disabledState} ${focusState}`
+            : `bg-surface-container-highest text-on-surface-variant p-3 rounded-sm text-xs font-bold flex flex-col gap-1 w-full h-full ${!isRunning && 'hover:bg-surface-container-high transition-colors'} ${disabledState} ${focusState}`;
     };
 
     const getFlagTooltip = (flag: string) => FLAG_CONFIG[flag]?.tooltip || "";
 
     const generatedCommand = `robocopy "${sourcePath}" "${destPath}" ${activeFlags.length > 0 ? activeFlags.join(' ') + ' ' : ''}/V /TS /FP /LOG:robolog.txt`;
-
-    const speedParts = speed.split(' ');
 
     return (
         <>
@@ -234,9 +233,10 @@ export default function App() {
                         </div>
                         <div className="space-y-4">
                             <div className="group">
-                                <label className="block text-[10px] font-mono text-on-surface-variant mb-1 ml-1 uppercase tracking-widest">Source Directory</label>
+                                <label htmlFor="source-dir" className="block text-[10px] font-mono text-on-surface-variant mb-1 ml-1 uppercase tracking-widest">Source Directory</label>
                                 <div className={`flex items-center gap-px bg-surface-container-low transition-colors border-b-2 border-transparent ${isRunning ? 'opacity-50' : 'focus-within:bg-surface-container-high focus-within:border-primary'}`}>
                                     <input
+                                        id="source-dir"
                                         className="w-full bg-transparent border-none focus:ring-0 text-sm font-mono text-on-surface py-4 px-4 outline-none"
                                         placeholder="Select source folder..."
                                         type="text"
@@ -248,18 +248,19 @@ export default function App() {
                                         <button
                                             onClick={handleBrowseSource}
                                             disabled={isRunning}
-                                            className="px-6 py-4 bg-secondary-container/20 hover:bg-secondary-container/40 text-secondary transition-colors font-bold text-xs tracking-widest flex items-center gap-2 whitespace-nowrap disabled:cursor-not-allowed h-full"
+                                            className="px-6 py-4 bg-secondary-container/20 hover:bg-secondary-container/40 text-secondary transition-colors font-bold text-xs tracking-widest flex items-center gap-2 whitespace-nowrap disabled:cursor-not-allowed h-full focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
                                         >
-                                            <span className="material-symbols-outlined text-sm">folder_open</span>
+                                            <span className="material-symbols-outlined text-sm" aria-hidden="true">folder_open</span>
                                             BROWSE
                                         </button>
                                     </Tooltip>
                                 </div>
                             </div>
                             <div className="group">
-                                <label className="block text-[10px] font-mono text-on-surface-variant mb-1 ml-1 uppercase tracking-widest">Destination Node</label>
+                                <label htmlFor="dest-dir" className="block text-[10px] font-mono text-on-surface-variant mb-1 ml-1 uppercase tracking-widest">Destination Node</label>
                                 <div className={`flex items-center gap-px bg-surface-container-low transition-colors border-b-2 border-transparent ${isRunning ? 'opacity-50' : 'focus-within:bg-surface-container-high focus-within:border-primary'}`}>
                                     <input
+                                        id="dest-dir"
                                         className="w-full bg-transparent border-none focus:ring-0 text-sm font-mono text-on-surface py-4 px-4 outline-none"
                                         placeholder="Select destination folder..."
                                         type="text"
@@ -271,9 +272,9 @@ export default function App() {
                                         <button
                                             onClick={handleBrowseDest}
                                             disabled={isRunning}
-                                            className="px-6 py-4 bg-secondary-container/20 hover:bg-secondary-container/40 text-secondary transition-colors font-bold text-xs tracking-widest flex items-center gap-2 whitespace-nowrap disabled:cursor-not-allowed h-full"
+                                            className="px-6 py-4 bg-secondary-container/20 hover:bg-secondary-container/40 text-secondary transition-colors font-bold text-xs tracking-widest flex items-center gap-2 whitespace-nowrap disabled:cursor-not-allowed h-full focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
                                         >
-                                            <span className="material-symbols-outlined text-sm">lan</span>
+                                            <span className="material-symbols-outlined text-sm" aria-hidden="true">lan</span>
                                             BROWSE
                                         </button>
                                     </Tooltip>
@@ -292,8 +293,8 @@ export default function App() {
                             <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-8 gap-3">
                                 {Object.keys(FLAG_CONFIG).map((flag) => (
                                     <Tooltip key={flag} content={getFlagTooltip(flag)} className="w-full h-full">
-                                        <button onClick={() => toggleFlag(flag)} disabled={isRunning} className={getFlagClass(flag)}>
-                                            <span className="material-symbols-outlined text-sm">
+                                        <button onClick={() => toggleFlag(flag)} disabled={isRunning} className={getFlagClass(flag)} aria-pressed={activeFlags.includes(flag)}>
+                                            <span className="material-symbols-outlined text-sm" aria-hidden="true">
                                                 {FLAG_CONFIG[flag].icon}
                                             </span>
                                             {flag}
@@ -392,14 +393,14 @@ export default function App() {
                     <button
                         onClick={cancelTransfer}
                         disabled={!isRunning}
-                        className={`flex-1 sm:flex-none px-8 py-3 font-bold text-xs tracking-widest rounded-sm uppercase border border-outline-variant/30 transition-all duration-100 ${!isRunning ? 'opacity-30 cursor-not-allowed text-on-surface-variant' : 'text-error hover:bg-error/10 cursor-pointer active:scale-95'}`}
+                        className={`flex-1 sm:flex-none px-8 py-3 font-bold text-xs tracking-widest rounded-sm uppercase border border-outline-variant/30 transition-all duration-100 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none ${!isRunning ? 'opacity-30 cursor-not-allowed text-on-surface-variant' : 'text-error hover:bg-error/10 cursor-pointer active:scale-95'}`}
                     >
                         Cancel Pipeline
                     </button>
                     <button
                         onClick={startTransfer}
                         disabled={isRunning}
-                        className={`flex-1 sm:flex-none px-12 py-3 font-black text-xs tracking-widest rounded-sm uppercase transition-all duration-100 shadow-[0_8px_24px_rgba(0,0,0,0.5)] ${isRunning ? 'bg-surface-container-highest text-on-surface-variant opacity-50 cursor-not-allowed' : 'kinetic-gradient text-on-primary hover:brightness-110 active:scale-95 cursor-pointer'}`}
+                        className={`flex-1 sm:flex-none px-12 py-3 font-black text-xs tracking-widest rounded-sm uppercase transition-all duration-100 shadow-[0_8px_24px_rgba(0,0,0,0.5)] focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none ${isRunning ? 'bg-surface-container-highest text-on-surface-variant opacity-50 cursor-not-allowed' : 'kinetic-gradient text-on-primary hover:brightness-110 active:scale-95 cursor-pointer'}`}
                     >
                         {isRunning ? 'Running...' : isCompleted ? 'Restart Transfer' : 'Start Transfer'}
                     </button>
