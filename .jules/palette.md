@@ -1,0 +1,3 @@
+## 2024-04-24 - Accessibility improvements for Roboswift App
+**Learning:** Found multiple instances where the application is missing critical a11y attributes such as ARIA labels on buttons, unassociated input labels, and missing focus-visible keyboard navigation states. Decorative icons within buttons are also not hidden from screen readers.
+**Action:** Applied standard a11y patterns across `App.tsx` by associating `label` and `input` using `htmlFor` and `id`, using `aria-pressed` for toggles, and enforcing keyboard focus visibility with Tailwind classes `focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none`.
