@@ -20,7 +20,7 @@
       }
     ],
     "security": {
-      "csp": null
+      "csp": "default-src 'none'; connect-src ipc: ws://localhost:5173 http://localhost:5173 'self'; script-src 'unsafe-inline' http://localhost:5173 'self' asset:; style-src 'unsafe-inline' https://fonts.googleapis.com 'self' asset:; font-src https://fonts.gstatic.com; img-src data: asset:;"
     }
   },
   "bundle": {
