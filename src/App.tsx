@@ -56,6 +56,8 @@ const FLAG_CONFIG: Record<string, { icon: string; tooltip: string }> = {
     }
 };
 
+const FLAG_KEYS = Object.keys(FLAG_CONFIG);
+
 export default function App() {
     const [sourcePath, setSourcePath] = useState("C:\\Users\\Admin\\Production\\Assets_2024");
     const [destPath, setDestPath] = useState("Z:\\Backups\\Daily_Archive\\Vault_01");
@@ -98,37 +100,63 @@ export default function App() {
         let unlistenTick: (() => void) | undefined;
         let unlistenComplete: (() => void) | undefined;
 
+                // PERFORMANCE OPTIMIZATION:
+        // Batch high-frequency Tauri IPC events ('transfer-tick') using a buffer.
+        // This dramatically reduces React state updates and re-renders during fast file transfers.
+        const tickBuffer = {
+            current_file: null as string | null,
+            progress: null as string | null,
+            logs: [] as { current_file: string | null; progress: string | null; log_line: string }[]
+        };
+
+        const flushBuffer = () => {
+            if (tickBuffer.current_file !== null) {
+                setCurrentFile(tickBuffer.current_file);
+                tickBuffer.current_file = null;
+            }
+            if (tickBuffer.progress !== null) {
+                setProgressStr(tickBuffer.progress);
+                tickBuffer.progress = null;
+            }
+            if (tickBuffer.logs.length > 0) {
+                const logsToProcess = [...tickBuffer.logs];
+                tickBuffer.logs = [];
+
+                setNumFilesProcessed(prev => prev + logsToProcess.length);
+
+                setLogs((prev) => {
+                    const newLogs = logsToProcess.map(log => {
+                        const time = new Date().toLocaleTimeString('en-US', { hour12: false });
+                        const status = log.progress ? "[ACTIVE]" : "[COPIED]";
+                        const filename = log.current_file || log.log_line.trim();
+                        return { id: logCounter++, time, status, filename };
+                    });
+
+                    return [...newLogs.reverse(), ...prev].slice(0, 100);
+                });
+            }
+        };
+
+        const intervalId = setInterval(flushBuffer, 100);
+
         const setupListeners = async () => {
             unlistenTick = await listen<TransferTick>('transfer-tick', (event) => {
                 const { current_file, progress: tickProgress, log_line } = event.payload;
 
                 if (current_file) {
-                    setCurrentFile(current_file);
+                    tickBuffer.current_file = current_file;
                 }
-
                 if (tickProgress) {
-                    setProgressStr(tickProgress);
+                    tickBuffer.progress = tickProgress;
                 }
-
                 if (log_line.trim().length > 0) {
-                    setNumFilesProcessed(prev => prev + 1);
-
-                    const time = new Date().toLocaleTimeString('en-US', { hour12: false });
-                    // Basic heuristic: if there's progress, it's active. If it's a new file without progress, it was skipped or copied.
-                    const status = tickProgress ? "[ACTIVE]" : "[COPIED]";
-
-                    // Use the file if parsed, or fallback to line log
-                    const filename = current_file || log_line.trim();
-
-                    setLogs((prev) => {
-                        const newLog = { id: logCounter++, time, status, filename };
-                        // Only keep last 100 items for scroll history
-                        return [newLog, ...prev.slice(0, 99)];
-                    });
+                    tickBuffer.logs.push({ current_file, progress: tickProgress, log_line });
                 }
             });
 
             unlistenComplete = await listen('transfer-complete', () => {
+                flushBuffer();
+                clearInterval(intervalId);
                 setIsRunning(false);
                 setIsCompleted(true);
                 setCurrentFile("Transfer fully completed.");
@@ -139,6 +167,7 @@ export default function App() {
         setupListeners();
 
         return () => {
+            clearInterval(intervalId);
             if (unlistenTick) unlistenTick();
             if (unlistenComplete) unlistenComplete();
         };
@@ -220,8 +249,6 @@ export default function App() {
 
     const generatedCommand = `robocopy "${sourcePath}" "${destPath}" ${activeFlags.length > 0 ? activeFlags.join(' ') + ' ' : ''}/V /TS /FP /LOG:robolog.txt`;
 
-    const speedParts = speed.split(' ');
-
     return (
         <>
             <main className="pt-20 pb-24 min-h-screen">
@@ -290,7 +317,7 @@ export default function App() {
                                 Execution Flags
                             </h2>
                             <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-8 gap-3">
-                                {Object.keys(FLAG_CONFIG).map((flag) => (
+                                {FLAG_KEYS.map((flag) => (
                                     <Tooltip key={flag} content={getFlagTooltip(flag)} className="w-full h-full">
                                         <button onClick={() => toggleFlag(flag)} disabled={isRunning} className={getFlagClass(flag)}>
                                             <span className="material-symbols-outlined text-sm">
